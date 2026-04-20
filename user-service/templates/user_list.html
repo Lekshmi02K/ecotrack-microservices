@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User List</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        th { background-color: #f4f4f4; }
+        h1 { color: #1e7e34; }
+    </style>
+</head>
+<body>
+    <h1>All Users</h1>
+    <!-- <p><a href="/">Back to Dashboard</a></p> -->
+     <button onclick="window.location.href='/main?logged_in=true'" 
+        style="background:#1e3a8a; color:white; padding:10px 16px; border:none; border-radius:8px;">
+    🔧 users Dashboard
+</button>
+    {% if users %}
+    <table>
+        <thead>
+            <tr><th>ID</th><th>Username</th><th>Email</th><th>Profile</th></tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td>{{ u.id }}</td>
+                <td>{{ u.username }}</td>
+                <td>{{ u.email }}</td>
+                <td><a href="/report?user_id={{ u.id }}" style="color: #0d6efd; text-decoration: none;">👁️ View Profile</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No users found. Add some profiles first.</p>
+    {% endif %}
+</body>
+</html>

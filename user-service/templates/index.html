@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack Framework</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        .header {
+            background-color: #1e7e34;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .main {
+            display: flex;
+            gap: 20px;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            flex: 1;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        button {
+            background-color: #1e7e34;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .premium {
+            background-color: #d1fae5;
+            color: #065f46;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .chart-placeholder {
+            border: 2px dashed #a5b4fc;
+            background: #f0f9ff;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            color: #6366f1;
+            font-style: italic;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="header">
+        <h1>EcoTrack Framework</h1>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <span style="background: #166534; padding: 6px 14px; border-radius: 20px; font-size: 14px;">Microservices
+                Mode</span>
+            <button onclick="window.location.href='/admin?logged_in=true'"
+                style="background:#1e3a8a; color:white; padding:10px 16px; border:none; border-radius:8px;">
+                🔧 Admin Dashboard
+            </button>
+        </div>
+    </div>
+
+    <div class="main">
+        <!-- Left Card: User Profiles -->
+        <div class="card">
+            <h2>User Profiles</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="email" id="email" placeholder="Email">
+            <button onclick="addProfile()">Add Profile</button>
+            <button onclick="location.href='/user-list'" style="margin-left:10px;">Open User List Page</button>
+
+            <div id="profileList" style="margin-top: 20px; display: none;"></div>
+        </div>
+
+        <!-- Right Card: Resource Monitoring -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>Resource Monitoring</h2>
+                <!-- <span class="premium">PREMIUM ACTIVE</span> -->
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h3 style="color: #4338ca;">Visual Analytics (Feature Toggle Enabled)</h3>
+                <div
+                    style="background: #fff; border-radius: 10px; padding: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.05);">
+                    <canvas id="analyticsChart" height="280"></canvas>
+                </div>
+            </div>
+
+            <!-- New Dropdown + Log Button -->
+            <div style="margin-top: 15px;">
+                <label for="userSelect"><strong>Select User to Log Resource:</strong></label><br>
+                <select id="userSelect" style="width: 100%; padding: 10px; margin: 8px 0; border-radius: 8px;">
+                    <option value="">-- Select User --</option>
+                </select>
+
+                <button onclick="logResource()" style="width: 100%; margin-top: 10px;">
+                    Log Resource Usage
+                </button>
+                <button onclick="seedTestData()" style="width: 100%; margin-top: 10px; background-color: #6c757d;">
+                    📊 Seed Test Data (Dev Only)
+                </button>
+                <button onclick="openReportPage()" style="width: 100%; margin-top: 10px; background-color: #0d6efd;">
+                    View Full Report Page
+                </button>
+                <div id="lastLogResult"
+                    style="margin-top: 20px; padding: 12px; background: #f1f5f9; border-radius: 8px; display: none;">
+                    <strong>Last log:</strong>
+                    <div id="lastLogContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        //     function goToAdminPanel() {
+        //     // Check if already logged in during this session
+        //     if (localStorage.getItem('adminLoggedIn') === 'true') {
+        //         window.location.href = '/admin-panel?logged_in=true';
+        //     } else {
+        //         window.location.href = '/admin';
+        //     }
+        // }
+        let currentUsers = [];
+
+        async function loadProfiles() {
+            try {
+                const res = await fetch('/users');
+                currentUsers = await res.json();
+
+                let html = '<h3>Added Profiles:</h3>';
+
+                if (currentUsers.length === 0) {
+                    html += '<p style="color:gray;">No profiles added yet.</p>';
+                } else {
+                    html += '<ul style="padding-left: 20px;">';
+                    currentUsers.forEach(user => {
+                        html += `
+                        <li>
+                            <strong>ID: ${user.id}</strong> | 
+                            ${user.username} (${user.email})
+                        </li>`;
+                    });
+                    html += '</ul>';
+                }
+
+                // profile list is hidden on dashboard; only dropdown is used.
+                // document.getElementById('profileList').innerHTML = html;
+                populateUserDropdown();
+            } catch (e) {
+                console.error('Could not load profiles:', e);
+            }
+        }
+
+        let analyticsChart;
+
+        // ✅ Initialize Chart
+        function initChart() {
+            const ctx = document.getElementById('analyticsChart').getContext('2d');
+
+            analyticsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Energy (kWh)',
+                            data: [],
+                            borderColor: '#1e7e34',
+                            backgroundColor: 'rgba(30,126,52,0.15)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'Water (L)',
+                            data: [],
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13,110,253,0.15)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        title: {
+                            display: true,
+                            text: 'Resource Usage Trend'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Time' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Value' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ✅ Update Chart with REAL DATA
+        async function updateChart(userId) {
+            if (!userId) return;
+
+            try {
+                const res = await fetch('http://127.0.0.1:5002/logs'); // ✅ FIXED PORT
+                if (!res.ok) throw new Error("Failed to fetch logs");
+
+                const logs = await res.json();
+
+                // Filter logs for selected user
+                const userLogs = logs
+                    .filter(log => String(log.user_id) === String(userId))
+                    .slice(-10); // last 10 records
+
+                if (userLogs.length === 0) {
+                    console.warn("No logs found for this user");
+                    analyticsChart.data.labels = [];
+                    analyticsChart.data.datasets[0].data = [];
+                    analyticsChart.data.datasets[1].data = [];
+                    analyticsChart.update();
+                    return;
+                }
+
+                // Format data
+                const labels = userLogs.map(log =>
+                    new Date(log.timestamp).toLocaleTimeString()
+                );
+                const energyData = userLogs.map(log => log.energy);
+                const waterData = userLogs.map(log => log.water);
+
+                // Update chart
+                analyticsChart.data.labels = labels;
+                analyticsChart.data.datasets[0].data = energyData;
+                analyticsChart.data.datasets[1].data = waterData;
+
+                analyticsChart.update();
+
+            } catch (err) {
+                console.error("Chart error:", err);
+            }
+        }
+
+        // ✅ Load chart + users on page load
+        window.onload = async function () {
+            initChart();
+            await loadProfiles();
+        };
+        function populateUserDropdown() {
+            const select = document.getElementById('userSelect');
+            select.innerHTML = '<option value="">-- Select User --</option>';
+
+            currentUsers.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = `ID ${user.id}: ${user.username}`;
+                select.appendChild(option);
+            });
+
+            select.addEventListener('change', () => {
+                updateChart(select.value);
+            });
+        }
+
+        // async function addProfile() {
+        //     const username = document.getElementById('username').value.trim();
+        //     const email = document.getElementById('email').value.trim();
+
+        //     if (!username || !email) {
+        //         alert('Please enter both username and email.');
+        //         return;
+        //     }
+
+        //     try {
+        //         const response = await fetch('/register', {
+        //             method: 'POST',
+        //             headers: { 'Content-Type': 'application/json' },
+        //             body: JSON.stringify({ username, email })
+        //         });
+
+        //         const data = await response.json();
+
+        //         if (!response.ok) {
+        //             alert(`Failed to add profile: ${data.message || 'unknown error'}`);
+        //             return;
+        //         }
+
+        //         alert(`Profile added: ${username} (${email})`);
+        //         document.getElementById('username').value = '';
+        //         document.getElementById('email').value = '';
+        //         loadProfiles();
+
+        //     } catch (err) {
+        //         console.error('Error adding profile:', err);
+        //         alert('An error occurred while adding the profile. Check console for details.');
+        //     }
+        // }
+
+        async function addProfile() {
+            const usernameInput = document.getElementById('username');
+            const emailInput = document.getElementById('email');
+
+            const username = usernameInput.value.trim();
+            const email = emailInput.value.trim();
+
+            // Reset previous error messages (if any)
+            clearErrors();
+
+            // === Frontend Validation ===
+
+            // 1. Check if fields are empty
+            if (!username || !email) {
+                showError('username', 'Please enter both username and email.');
+                return;
+            }
+
+            // 2. Username Validation: Alphanumeric only (letters + numbers), 3-20 characters
+            const usernameRegex = /^[a-zA-Z0-9]{3,20}$/;
+            if (!usernameRegex.test(username)) {
+                showError('username', 'Username must be alphanumeric (letters and numbers only) and 3-20 characters long.');
+                return;
+            }
+
+            // 3. Email Validation: Proper email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showError('email', 'Please enter a valid email address (e.g., user@example.com)');
+                return;
+            }
+
+            // === Send data to backend ===
+            try {
+                const response = await fetch('/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        email: email,
+                        password: "defaultPass123"   // You can add a password field later
+                    })
+                });
+
+                // Inside your addProfile() function, after fetch:
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(`✅ Profile Added Successfully!\n\n` +
+                        `Username: ${result.username}\n` +
+                        `Email: ${result.email}\n` +
+                        `Temporary Password: ${result.temporary_password}\n\n` +
+                        `Please note down the password and share it with the user.`);
+
+                    // Clear form
+                    document.getElementById('username').value = '';
+                    document.getElementById('email').value = '';
+                }
+                else {
+                    alert(`❌ Error: ${result.message}`);
+                }
+            } catch (err) {
+                console.error('Error adding profile:', err);
+                alert('❌ An error occurred while adding the profile. Please check your connection and try again.');
+            }
+        }
+
+        // Helper function to show error
+        function showError(fieldId, message) {
+            let errorDiv = document.getElementById(fieldId + 'Error');
+
+            if (!errorDiv) {
+                // If error div doesn't exist, create one dynamically
+                errorDiv = document.createElement('div');
+                errorDiv.id = fieldId + 'Error';
+                errorDiv.style.color = 'red';
+                errorDiv.style.fontSize = '14px';
+                errorDiv.style.marginTop = '5px';
+
+                const input = document.getElementById(fieldId);
+                input.parentNode.insertBefore(errorDiv, input.nextSibling);
+            }
+
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        // Clear all error messages
+        function clearErrors() {
+            const errorElements = document.querySelectorAll('[id$="Error"]');
+            errorElements.forEach(el => el.style.display = 'none');
+        }
+
+        // Updated logResource function
+        async function logResource() {
+            const userId = document.getElementById('userSelect').value;
+
+            if (!userId) {
+                alert("Please select a user from the dropdown first!");
+                return;
+            }
+
+            try {
+                const energy = (Math.random() * 80 + 40).toFixed(1);
+                const water = (Math.random() * 40 + 15).toFixed(1);
+
+                console.log("Trying to log for user:", userId);   // For debugging
+
+                const res = await fetch('http://127.0.0.1:5002/log', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        value: parseFloat(energy),
+                        unit: 'kWh',
+                        metadata: {
+                            user_id: parseInt(userId),
+                            energy: parseFloat(energy),
+                            water: parseFloat(water)
+                        }
+                    })
+                });
+
+                if (!res.ok) {
+                    const errorText = await res.text();
+                    throw new Error(`Server error: ${res.status} - ${errorText}`);
+                }
+
+                const data = await res.json();
+                const content = `
+                User ID: ${data.user_id} <br>
+                Energy: ${data.energy} kWh <br>
+                Water: ${data.water} L <br>
+                Timestamp: ${data.timestamp}
+            `;
+                document.getElementById('lastLogContent').innerHTML = content;
+                const resultBox = document.getElementById('lastLogResult');
+                resultBox.style.display = 'block';
+
+                window.lastLogData = {
+                    user_id: data.user_id,
+                    energy: data.energy,
+                    water: data.water,
+                    timestamp: data.timestamp
+                };
+
+                updateChart(userId);   // ← Add this line
+            } catch (e) {
+                console.error("Fetch error details:", e);
+                document.getElementById('lastLogResult').style.display = 'none';
+                alert("❌ Failed to fetch from Data Service.\n\nError: " + e.message + "\n\nCheck console (F12) for more details.");
+            }
+        }
+
+        function openReportPage() {
+            const userId = document.getElementById('userSelect').value;
+            if (!userId) {
+                window.location.href = '/report';
+                return;
+            }
+
+            const lastData = window.lastLogData;
+            if (!lastData) {
+                window.location.href = `/report?user_id=${userId}`;
+                return;
+            }
+
+            const params = new URLSearchParams({
+                user_id: userId,
+                last_energy: lastData.energy,
+                last_water: lastData.water,
+                last_timestamp: lastData.timestamp
+            });
+
+            window.location.href = `/report?${params.toString()}`;
+        }
+
+        async function seedTestData() {
+            const userId = document.getElementById('userSelect').value;
+
+            if (!userId) {
+                alert("❌ Select a user from the dropdown first!");
+                return;
+            }
+
+            try {
+                const res = await fetch('http://127.0.0.1:5002/bulk-load', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: parseInt(userId), count: 10 })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    alert("✅ 10 test logs generated for user " + userId);
+
+                    // Fetch the latest log to display in "Last log" section
+                    try {
+                        const res = await fetch('http://127.0.0.1:5002/logs');
+                        const logs = await logsRes.json();
+                        const userLogs = logs.filter(l => String(l.user_id) === String(userId));
+
+                        if (userLogs.length > 0) {
+                            const latestLog = userLogs[userLogs.length - 1];
+                            const content = `
+                            User ID: ${latestLog.user_id} <br>
+                            Energy: ${latestLog.energy} kWh <br>
+                            Water: ${latestLog.water} L <br>
+                            Timestamp: ${latestLog.timestamp}
+                        `;
+                            document.getElementById('lastLogContent').innerHTML = content;
+                            const resultBox = document.getElementById('lastLogResult');
+                            resultBox.style.display = 'block';
+
+                            // Keep lastLogData in sync
+                            window.lastLogData = {
+                                user_id: latestLog.user_id,
+                                energy: latestLog.energy,
+                                water: latestLog.water,
+                                timestamp: latestLog.timestamp
+                            };
+                        }
+                    } catch (err) {
+                        console.error('Error fetching latest log:', err);
+                    }
+
+                    updateChart(userId);
+                } else {
+                    alert("❌ Error: " + data.message);
+                }
+            } catch (err) {
+                console.error('Error seeding data:', err);
+                alert("❌ Failed to generate test data. Check console for details.");
+            }
+        }
+
+        window.onload = async function () {
+            await loadProfiles();
+            initChart();
+        };
+    </script>
+</body>
+
+</html>

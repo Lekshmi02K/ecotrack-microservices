@@ -1,0 +1,21 @@
+version: '3.12'
+services:
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.user
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./user-service:/app
+    depends_on:
+      - data-service
+
+  data-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.data
+    ports:
+      - "5002:5002"
+    volumes:
+      - ./data-service:/app

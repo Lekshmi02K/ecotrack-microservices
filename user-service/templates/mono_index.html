@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monolithic EcoTrack</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background-color: #1e7e34;
+            color: white;
+            padding: 15px 30px;
+            text-align: center;
+        }
+        .main {
+            display: flex;
+            gap: 20px;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 25px;
+            flex: 1;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #1e7e34;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 5px;
+        }
+        button:hover {
+            background-color: #155f2a;
+        }
+        button.secondary {
+            background-color: #0d6efd;
+        }
+        button.secondary:hover {
+            background-color: #0b5ed7;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .nav-buttons button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌱 Monolithic EcoTrack</h1>
+        <!-- <p>Profile + Data Logic Tightly Coupled</p> -->
+    </div>
+
+    <div class="main">
+        <!-- Left Card: User Management -->
+        <div class="card">
+            <h2>User Management</h2>
+            
+            <div class="nav-buttons">
+                <button onclick="location.href='/register'">Register New User</button>
+                <button onclick="location.href='/login'">Login</button>
+                <button class="secondary" onclick="location.href='/user-list'">View All Users</button>
+            </div>
+
+            <!-- <div id="profileList" style="margin-top: 20px; padding: 15px; background: #f0f9ff; border-radius: 8px; display: none;">
+                <h3>Available Users:</h3>
+                <ul id="usersList" style="padding-left: 20px;"></ul>
+            </div> -->
+        </div>
+
+        <!-- Right Card: View User Profile -->
+        <div class="card">
+            <h2>View User Profile & Logs</h2>
+            
+            <label for="userSelect">Select a User to View Profile:</label>
+            <select id="userSelect" onchange="loadUserProfile()">
+                <option value="">-- Select User --</option>
+            </select>
+
+            <div id="profileContent" style="margin-top: 20px; display: none;">
+                <h3>User Profile</h3>
+                <div id="profileData" style="background: #f0f9ff; padding: 15px; border-radius: 8px;"></div>
+                
+                <h3 style="margin-top: 20px;">Energy & Water Logs</h3>
+                <div id="logsData" style="background: #f0f9ff; padding: 15px; border-radius: 8px;"></div>
+                
+                <div id="analytics" style="margin-top: 20px; display: none; background: #e4f5e1; padding: 15px; border-radius: 8px;">
+                    <h3>📊 Analytics (Premium)</h3>
+                    <div id="analyticsData"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    let currentUsers = [];
+
+    // Load users on page load
+    window.addEventListener('load', () => {
+        loadUsers();
+    });
+
+    async function loadUsers() {
+        try {
+            const res = await fetch('/users');
+            currentUsers = await res.json();
+            
+            // Update dropdown
+            const dropdown = document.getElementById('userSelect');
+            dropdown.innerHTML = '<option value="">-- Select User --</option>';
+            currentUsers.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = `${user.id}. ${user.username}`;
+                dropdown.appendChild(option);
+            });
+
+            // Update user list
+            const usersList = document.getElementById('usersList');
+            if (currentUsers.length === 0) {
+                document.getElementById('profileList').style.display = 'none';
+            } else {
+                document.getElementById('profileList').style.display = 'block';
+                usersList.innerHTML = currentUsers.map(u => `
+                    <li><strong>${u.username}</strong> (ID: ${u.id}) 
+                        <a href="/profile/${u.id}" style="margin-left: 10px;">→ View</a>
+                    </li>`).join('');
+            }
+        } catch (e) {
+            console.error('Error loading users:', e);
+        }
+    }
+
+    async function loadUserProfile() {
+        const userId = document.getElementById('userSelect').value;
+        if (!userId) {
+            document.getElementById('profileContent').style.display = 'none';
+            return;
+        }
+
+        try {
+            const res = await fetch(`/profile/${userId}?json=1`);
+            const data = await res.json();
+            
+            document.getElementById('profileContent').style.display = 'block';
+            
+            // Display profile
+            document.getElementById('profileData').innerHTML = `<p><strong>User ID:</strong> ${userId}</p>`;
+            
+            // Display logs
+            if (data.logs && data.logs.length > 0) {
+                const logsHtml = data.logs.map(log => `
+                    <div style="margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">
+                        <strong>Energy:</strong> ${log.energy} kWh | 
+                        <strong>Water:</strong> ${log.water} L | 
+                        <strong>Time:</strong> ${new Date(log.timestamp).toLocaleString()}
+                    </div>
+                `).join('');
+                document.getElementById('logsData').innerHTML = logsHtml;
+            } else {
+                document.getElementById('logsData').innerHTML = '<p style="color: #666;">No logs recorded yet.</p>';
+            }
+            
+            // Display analytics if available
+            if (data.analytics) {
+                document.getElementById('analytics').style.display = 'block';
+                document.getElementById('analyticsData').innerHTML = `
+                    <p><strong>Total Energy:</strong> ${data.analytics.total_energy} kWh</p>
+                    <p><strong>Total Water:</strong> ${data.analytics.total_water} L</p>
+                `;
+            } else {
+                document.getElementById('analytics').style.display = 'none';
+            }
+        } catch (e) {
+            console.error('Error loading profile:', e);
+            alert('Error loading profile');
+        }
+    }
+</script>
+</body>
+</html>

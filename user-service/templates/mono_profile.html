@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile - EcoTrack</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background-color: #1e7e34;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #1e7e34;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #155f2a;
+        }
+        .back-button {
+            background-color: #6c757d;
+        }
+        .back-button:hover {
+            background-color: #5a6268;
+        }
+        .log-item {
+            background: #f0f9ff;
+            border-left: 4px solid #1e7e34;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .analytics {
+            background: #e4f5e1;
+            border-left: 4px solid #2d6a3e;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+        .analytics h3 {
+            margin-top: 0;
+            color: #2d6a3e;
+        }
+        .stat {
+            display: inline-block;
+            margin-right: 30px;
+            font-size: 18px;
+        }
+        .stat strong {
+            color: #1e7e34;
+            font-size: 24px;
+        }
+        .empty-message {
+            color: #666;
+            font-style: italic;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        .current-levels {
+            display: flex;
+            gap: 20px;
+            margin: 15px 0;
+        }
+        .level-box {
+            flex: 1;
+            background: linear-gradient(135deg, #1e7e34 0%, #2d9d4f 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .level-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .level-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="header">
+        <h1>🌱 User Profile - Monolithic EcoTrack</h1>
+        <div style="display: flex; gap: 10px;">
+            <button class="back-button" onclick="location.href='/'">← Back to Home</button>
+            <button class="back-button" onclick="location.href='/logout'" style="background-color: #d9534f;">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- User Info Card -->
+        <div class="card">
+            <h2>User ID: {{ user_id }}</h2>
+            <p style="color: #666;">Viewing resource logs and analytics for this user.</p>
+        </div>
+
+        <!-- Current Energy & Water Levels Card -->
+        <div class="card">
+            <h2>⚡ Current Energy & Water Levels</h2>
+            {% if logs and logs|length > 0 %}
+                {% set last_log = logs[-1] %}
+                <div class="current-levels">
+                    <div class="level-box">
+                        <div class="level-label">Energy Usage (Current)</div>
+                        <div class="level-value">{{ last_log.energy }} kWh</div>
+                        <small>Updated: {{ last_log.timestamp }}</small>
+                    </div>
+                    <div class="level-box">
+                        <div class="level-label">Water Usage (Current)</div>
+                        <div class="level-value">{{ last_log.water }} L</div>
+                        <small>Updated: {{ last_log.timestamp }}</small>
+                    </div>
+                </div>
+                
+                {% if baseline %}
+                <div style="margin-top: 20px; padding: 15px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
+                    <h3 style="margin-top: 0; color: #856404;">📊 Baseline Comparison</h3>
+                    <div style="display: flex; gap: 30px; margin-top: 15px;">
+                        <div>
+                            <strong>Energy Baseline:</strong> {{ baseline.energy }} kWh<br>
+                            <strong>Current:</strong> {{ last_log.energy }} kWh<br>
+                            <strong style="color: {% if last_log.energy > baseline.energy %}#dc3545{% else %}#28a745{% endif %};">
+                                Change: {{ "%.2f"|format(last_log.energy - baseline.energy) }} kWh
+                            </strong>
+                        </div>
+                        <div>
+                            <strong>Water Baseline:</strong> {{ baseline.water }} L<br>
+                            <strong>Current:</strong> {{ last_log.water }} L<br>
+                            <strong style="color: {% if last_log.water > baseline.water %}#dc3545{% else %}#28a745{% endif %};">
+                                Change: {{ "%.2f"|format(last_log.water - baseline.water) }} L
+                            </strong>
+                        </div>
+                    </div>
+                    <small style="color: #856404;">Baseline set: {{ baseline.set_date }}</small>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-message">
+                    ℹ️ No resource data available. Please log some resource readings first.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Visual Analytics Chart Card -->
+        <div class="card">
+            <h2>📈 Energy & Water Trends (Last 6 Logs)</h2>
+            {% if logs and logs|length > 0 %}
+                <div style="background: #fff; border-radius: 10px; padding: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.05);">
+                    <canvas id="analyticsChart" height="280"></canvas>
+                </div>
+            {% else %}
+                <div class="empty-message">
+                    ℹ️ No data for chart yet. Log some readings to see trends.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Log New Reading Card -->
+        <div class="card">
+            <h2>➕ Log New Resource Reading</h2>
+            <form id="logForm" style="display: flex; gap: 10px; margin-top: 15px;">
+                <input type="number" id="energy" placeholder="Energy (kWh)" step="0.1" min="0" required style="flex: 1;">
+                <input type="number" id="water" placeholder="Water (L)" step="0.1" min="0" required style="flex: 1;">
+                <button type="button" onclick="logResourceForUser()" style="flex: 1; background-color: #0d6efd;">Log Reading</button>
+            </form>
+            <div id="logMessage" style="margin-top: 10px; display: none; padding: 10px; border-radius: 5px;"></div>
+        </div>
+
+        <!-- Set Baseline Card -->
+        <div class="card">
+            <h2>🎯 Set Baseline Levels</h2>
+            <p style="color: #666; font-size: 14px;">Set your baseline/original energy and water levels. Changes will be calculated from this point.</p>
+            <form id="baselineForm" style="display: flex; gap: 10px; margin-top: 15px;">
+                <input type="number" id="baselineEnergy" placeholder="Baseline Energy (kWh)" step="0.1" min="0" required style="flex: 1;">
+                <input type="number" id="baselineWater" placeholder="Baseline Water (L)" step="0.1" min="0" required style="flex: 1;">
+                <button type="button" onclick="setBaseline()" style="flex: 1; background-color: #ffc107; color: #000; font-weight: bold;">Set Baseline</button>
+            </form>
+            <div id="baselineMessage" style="margin-top: 10px; display: none; padding: 10px; border-radius: 5px;"></div>
+            {% if baseline %}
+            <div style="margin-top: 15px; padding: 10px; background: #d4edda; border-radius: 5px; color: #155724;">
+                ✅ Current Baseline: Energy {{ baseline.energy }} kWh | Water {{ baseline.water }} L
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Resource Logs Card -->
+        <div class="card">
+            <h2>📊 Resource Usage Logs</h2>
+            
+            {% if logs %}
+                <p style="color: #666;"><strong>Total Logs:</strong> {{ logs|length }}</p>
+                <div>
+                    {% for log in logs %}
+                    <div class="log-item">
+                        <strong>Energy:</strong> {{ log.energy }} kWh | 
+                        <strong>Water:</strong> {{ log.water }} L<br>
+                        <small style="color: #666;">📅 {{ log.timestamp }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-message">
+                    ℹ️ No resource logs recorded yet for this user.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Analytics Card (if premium_view enabled) -->
+        {% if analytics %}
+        <div class="card">
+            <div class="analytics">
+                <h3>📈 Usage Analytics (Premium)</h3>
+                <div class="stat">
+                    <strong>{{ analytics.total_energy }}</strong><br>
+                    Total Energy (kWh)
+                </div>
+                <div class="stat">
+                    <strong>{{ analytics.total_water }}</strong><br>
+                    Total Water (L)
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Action Buttons -->
+        <!-- <div class="card" style="text-align: center;">
+            <button onclick="location.href='/user-list'">📋 View All Users</button>
+            <button onclick="location.href='/'">🏠 Go to Home</button>
+        </div> -->
+    </div>
+
+    <script>
+        async function logResourceForUser() {
+            const energy = document.getElementById('energy').value;
+            const water = document.getElementById('water').value;
+            const userIdStr = window.location.pathname.split('/').pop();
+            const userId = parseInt(userIdStr);
+            
+            console.log(`📊 Submitting log - User ID: ${userId}, Energy: ${energy}, Water: ${water}`);
+            const messageDiv = document.getElementById('logMessage');
+
+            if (!energy || !water) {
+                messageDiv.style.display = 'block';
+                messageDiv.style.background = '#f8d7da';
+                messageDiv.style.color = '#721c24';
+                messageDiv.textContent = '❌ Please enter both energy and water values';
+                return;
+            }
+
+            try {
+                const res = await fetch('/log', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        energy: parseFloat(energy),
+                        water: parseFloat(water)
+                    })
+                });
+
+                if (res.ok) {
+                    messageDiv.style.display = 'block';
+                    messageDiv.style.background = '#d4edda';
+                    messageDiv.style.color = '#155724';
+                    messageDiv.textContent = '✅ Resource logged successfully! Refreshing...';
+                    document.getElementById('energy').value = '';
+                    document.getElementById('water').value = '';
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    messageDiv.style.display = 'block';
+                    messageDiv.style.background = '#f8d7da';
+                    messageDiv.style.color = '#721c24';
+                    messageDiv.textContent = '❌ Error logging resource';
+                }
+            } catch (e) {
+                messageDiv.style.display = 'block';
+                messageDiv.style.background = '#f8d7da';
+                messageDiv.style.color = '#721c24';
+                messageDiv.textContent = '❌ Error: ' + e.message;
+            }
+        }
+
+        async function setBaseline() {
+            const baselineEnergy = document.getElementById('baselineEnergy').value;
+            const baselineWater = document.getElementById('baselineWater').value;
+            const userIdStr = window.location.pathname.split('/').pop();
+            const userId = parseInt(userIdStr);
+            const messageDiv = document.getElementById('baselineMessage');
+
+            if (!baselineEnergy || !baselineWater) {
+                messageDiv.style.display = 'block';
+                messageDiv.style.background = '#f8d7da';
+                messageDiv.style.color = '#721c24';
+                messageDiv.textContent = '❌ Please enter both baseline values';
+                return;
+            }
+
+            try {
+                const res = await fetch(`/set-baseline/${userId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        energy: parseFloat(baselineEnergy),
+                        water: parseFloat(baselineWater)
+                    })
+                });
+
+                if (res.ok) {
+                    messageDiv.style.display = 'block';
+                    messageDiv.style.background = '#d4edda';
+                    messageDiv.style.color = '#155724';
+                    messageDiv.textContent = '✅ Baseline set successfully! Refreshing...';
+                    document.getElementById('baselineEnergy').value = '';
+                    document.getElementById('baselineWater').value = '';
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    messageDiv.style.display = 'block';
+                    messageDiv.style.background = '#f8d7da';
+                    messageDiv.style.color = '#721c24';
+                    messageDiv.textContent = '❌ Error setting baseline';
+                }
+            } catch (e) {
+                messageDiv.style.display = 'block';
+                messageDiv.style.background = '#f8d7da';
+                messageDiv.style.color = '#721c24';
+                messageDiv.textContent = '❌ Error: ' + e.message;
+            }
+        }
+
+        // Initialize chart on page load
+        let analyticsChart;
+        window.addEventListener('load', () => {
+            initChart();
+        });
+
+        function initChart() {
+            const ctx = document.getElementById('analyticsChart');
+            if (!ctx) return;
+            
+            analyticsChart = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { 
+                            label: 'Energy (kWh)', 
+                            data: [], 
+                            backgroundColor: 'rgba(30, 126, 52, 0.7)',
+                            borderColor: '#1e7e34',
+                            borderWidth: 1
+                        },
+                        { 
+                            label: 'Water (L)', 
+                            data: [], 
+                            backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                            borderColor: '#0d6efd',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Value' }
+                        }
+                    }
+                }
+            });
+
+            updateChart();
+        }
+
+        function updateChart() {
+            if (!analyticsChart) return;
+            
+            // Get logs from the page template
+            const logsData = JSON.parse('{{ logs | tojson }}');
+            
+            // Show only last 6 entries
+            const recentLogs = logsData.slice(-6);
+            
+            const labels = recentLogs.map(log => {
+                const date = new Date(log.timestamp);
+                return date.toLocaleTimeString();
+            });
+            
+            const energyData = recentLogs.map(log => log.energy);
+            const waterData = recentLogs.map(log => log.water);
+            
+            analyticsChart.data.labels = labels;
+            analyticsChart.data.datasets[0].data = energyData;
+            analyticsChart.data.datasets[1].data = waterData;
+            analyticsChart.update();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User List - EcoTrack</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f9f9f9; }
+        .container { max-width: 800px; margin: 0 auto; background-color: white; padding: 20px; border-radius: 5px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #4CAF50; color: white; }
+        tr:hover { background-color: #f5f5f5; }
+        a { color: #4CAF50; text-decoration: none; margin-right: 10px; }
+        a:hover { text-decoration: underline; }
+        h1 { color: #2c3e50; }
+        .actions { padding: 10px; }
+        .back-link { margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌱 All Users - Monolithic EcoTrack</h1>
+        <div class="back-link">
+            <a href="/">← Back to Home</a> | <a href="/register">+ Register New User</a>
+        </div>
+        
+        {% if users %}
+        <table>
+            <thead>
+                <tr>
+                    <th>User ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Profile</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        <a href="/profile/{{ u.id }}">👁️ View Profile</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="margin-top: 15px; color: #666;"><strong>Total Users:</strong> {{ users|length }}</p>
+        {% else %}
+        <p style="color: #e74c3c; font-size: 16px;">No users found. <a href="/register">Add your first user →</a></p>
+        {% endif %}
+    </div>
+</body>
+</html>

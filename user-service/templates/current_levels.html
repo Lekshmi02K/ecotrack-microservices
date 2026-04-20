@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Current Levels - EcoTrack</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background-color: #1e7e34;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        .current-levels {
+            display: flex;
+            gap: 20px;
+            margin: 15px 0;
+        }
+        .level-box {
+            flex: 1;
+            background: linear-gradient(135deg, #1e7e34 0%, #2d9d4f 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .level-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .level-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        button {
+            background-color: #1e7e34;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 5px;
+        }
+        button:hover {
+            background-color: #155f2a;
+        }
+        button.secondary {
+            background-color: #0d6efd;
+        }
+        button.secondary:hover {
+            background-color: #0b5ed7;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+        }
+        .empty-message {
+            color: #666;
+            font-style: italic;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚡ Current Energy & Water Levels</h1>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="location.href='/'" style="width: auto; padding: 10px 20px;">← Back to Dashboard</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Current Levels Card -->
+        <div class="card">
+            <h2>Current Resource Usage</h2>
+            <div id="currentLevels"></div>
+        </div>
+
+        <!-- Log New Reading Card -->
+        <div class="card">
+            <h2>➕ Log New Resource Reading</h2>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <input type="number" id="energy" placeholder="Energy (kWh)" step="0.1" min="0" required style="flex: 1;">
+                <input type="number" id="water" placeholder="Water (L)" step="0.1" min="0" required style="flex: 1;">
+                <button onclick="logResource()" style="flex: 1;">Log Reading</button>
+            </div>
+            <div id="logMessage" class="success"></div>
+            <div id="errorMessage" class="error"></div>
+        </div>
+
+        <!-- Recent Logs Card -->
+        <div class="card">
+            <h2>📊 Recent Logs (Last 5)</h2>
+            <div id="recentLogs"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="card" style="text-align: center;">
+            <button class="secondary" onclick="location.href='/report'">📋 View Full Report</button>
+            <button onclick="location.href='/'">🏠 Back to Dashboard</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedUserId = null;
+
+        window.addEventListener('load', () => {
+            const params = new URLSearchParams(window.location.search);
+            selectedUserId = params.get('user_id');
+            if (selectedUserId) {
+                loadCurrentLevels();
+                loadRecentLogs();
+            } else {
+                document.getElementById('currentLevels').innerHTML = '<p class="empty-message">No user selected. Go back to dashboard and select a user.</p>';
+            }
+        });
+
+        async function loadCurrentLevels() {
+            try {
+                const res = await fetch(`/api/user/${selectedUserId}/last-log`);
+                if (!res.ok) throw new Error('Failed to fetch');
+                
+                const data = await res.json();
+                const html = `
+                    <div class="current-levels">
+                        <div class="level-box">
+                            <div class="level-label">Energy Usage (Current)</div>
+                            <div class="level-value">${data.energy} kWh</div>
+                            <small>Updated: ${new Date(data.timestamp).toLocaleString()}</small>
+                        </div>
+                        <div class="level-box">
+                            <div class="level-label">Water Usage (Current)</div>
+                            <div class="level-value">${data.water} L</div>
+                            <small>Updated: ${new Date(data.timestamp).toLocaleString()}</small>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('currentLevels').innerHTML = html;
+            } catch (e) {
+                document.getElementById('currentLevels').innerHTML = '<p class="empty-message">ℹ️ No resource data available yet.</p>';
+            }
+        }
+
+        async function logResource() {
+            const energy = document.getElementById('energy').value;
+            const water = document.getElementById('water').value;
+            const logMsg = document.getElementById('logMessage');
+            const errMsg = document.getElementById('errorMessage');
+
+            logMsg.style.display = 'none';
+            errMsg.style.display = 'none';
+
+            if (!energy || !water) {
+                errMsg.textContent = '❌ Please enter both energy and water values';
+                errMsg.style.display = 'block';
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/user/${selectedUserId}/log`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        energy: parseFloat(energy),
+                        water: parseFloat(water)
+                    })
+                });
+
+                if (res.ok) {
+                    logMsg.textContent = '✅ Resource logged successfully!';
+                    logMsg.style.display = 'block';
+                    document.getElementById('energy').value = '';
+                    document.getElementById('water').value = '';
+                    setTimeout(() => {
+                        loadCurrentLevels();
+                        loadRecentLogs();
+                    }, 500);
+                } else {
+                    errMsg.textContent = '❌ Error logging resource';
+                    errMsg.style.display = 'block';
+                }
+            } catch (e) {
+                errMsg.textContent = '❌ Error: ' + e.message;
+                errMsg.style.display = 'block';
+            }
+        }
+
+        async function loadRecentLogs() {
+            try {
+                const res = await fetch(`/api/user/${selectedUserId}/logs?limit=5`);
+                if (!res.ok) throw new Error('Failed to fetch');
+                
+                const logs = await res.json();
+                const html = logs.length > 0 
+                    ? logs.map((log, i) => `
+                        <div style="background: #f0f9ff; border-left: 4px solid #1e7e34; padding: 15px; margin: 10px 0; border-radius: 5px;">
+                            <strong>#${i+1}</strong> | Energy: ${log.energy} kWh | Water: ${log.water} L<br>
+                            <small style="color: #666;">📅 ${new Date(log.timestamp).toLocaleString()}</small>
+                        </div>
+                    `).join('')
+                    : '<p class="empty-message">No logs yet</p>';
+                document.getElementById('recentLogs').innerHTML = html;
+            } catch (e) {
+                document.getElementById('recentLogs').innerHTML = '<p class="empty-message">Unable to load logs</p>';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+name: EcoTrack CI-CD
+
+on: [push]
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+          
+      - name: Install dependencies
+        run: |
+          pip install flake8
+          
+      - name: Lint Code (Agile Quality Gate)
+        run: |
+          # Stop the build if there are Python syntax errors or undefined names
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Build User Service Container
+        run: docker build -f Dockerfile.user -t ecotrack-user:latest .
+
+      - name: Estimate Carbon Cost (Advanced Logic)
+        run: |
+          # Simple Carbon Calculation: CPU Time * Power Factor * Carbon Intensity
+          # In a real M.Tech project, use 'Scaphandre' or 'Cloud Carbon Footprint' API
+          echo "Simulating GreenOps Audit..."
+          BUILD_TIME=$SECONDS
+          CARBON_ESTIMATE=$(echo "$BUILD_TIME * 0.012" | bc)
+          echo "Estimated Carbon produced during this build: $CARBON_ESTIMATE grams CO2e"

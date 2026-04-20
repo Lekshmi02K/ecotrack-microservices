@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - EcoTrack</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 15px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #1e7e34;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background: #166534; }
+        .error { color: red; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>🔐 Admin Login</h2>
+        <p>Enter Admin Password</p>
+        
+        <input type="password" id="password" placeholder="Enter Password" onkeypress="if(event.key === 'Enter') loginAdmin()">
+        <button onclick="loginAdmin()">Login</button>
+        <div id="error" class="error"></div>
+        
+        <p style="margin-top: 20px; font-size: 14px; color: #666;">
+            Default Password code: <strong>a123</strong>
+        </p>
+    </div>
+
+<script>
+    function loginAdmin() {
+        const password = document.getElementById('password').value.trim();
+        const errorDiv = document.getElementById('error');
+
+        if (password === "admin123") {
+            // Force redirect with query parameter
+            window.location.href = "/admin?logged_in=true";
+        } else {
+            errorDiv.textContent = "❌ Incorrect Password! Default password code: a123";
+            errorDiv.style.color = "red";
+        }
+    }
+
+    // Allow pressing Enter key
+    document.getElementById('password').addEventListener('keypress', function(e) {
+        if (e.key === "Enter") {
+            loginAdmin();
+        }
+    });
+</script>
+</body>
+</html>

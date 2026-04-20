@@ -1,0 +1,28 @@
+{
+  "environment": "development",
+  "testing": {
+    "auto_generate": true,
+    "seed_data_enabled": true,
+    "bulk_load_endpoint": true,
+    "clear_logs_endpoint": true
+  },
+  "staging": {
+    "auto_generate": false,
+    "seed_data_enabled": false,
+    "bulk_load_endpoint": false,
+    "clear_logs_endpoint": false
+  },
+  "production": {
+    "auto_generate": false,
+    "seed_data_enabled": false,
+    "bulk_load_endpoint": false,
+    "clear_logs_endpoint": false
+  },
+  "data_generation": {
+    "energy_min": 40,
+    "energy_max": 120,
+    "water_min": 15,
+    "water_max": 55,
+    "default_count": 10
+  }
+}
